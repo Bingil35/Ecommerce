@@ -1,0 +1,62 @@
+name: CD
+
+on:
+  workflow_call:
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    env:
+      IMAGE_TAG: ${{ github.sha }}
+      WEB_PORT: '8080'
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v7
+        with:
+          name: backend-jar
+          path: backend/target
+      - uses: actions/download-artifact@v7
+        with:
+          name: frontend-dist
+          path: frontend/dist
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - name: Build images from verified artifacts
+        run: |
+          IMAGE_PREFIX="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/kala"
+          echo "IMAGE_PREFIX=$IMAGE_PREFIX" >> "$GITHUB_ENV"
+          source_label="org.opencontainers.image.source=${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}"
+          docker build --label "$source_label" -t "$IMAGE_PREFIX-backend:$IMAGE_TAG" backend
+          docker build --label "$source_label" -t "$IMAGE_PREFIX-frontend:$IMAGE_TAG" frontend
+      - name: Smoke-test the container stack
+        run: |
+          export DB_PASSWORD="$(openssl rand -hex 24)" JWT_SECRET="$(openssl rand -hex 32)"
+          trap 'status=$?; if [ "$status" -ne 0 ]; then docker compose logs --no-color; fi; docker compose down -v; exit "$status"' EXIT
+          docker compose up -d --no-build
+          curl --fail --silent --show-error --retry 45 --retry-connrefused --retry-delay 2 \
+            http://localhost:8080/api/categories >/dev/null
+          mkdir -p test-results
+          npx --yes newman@6.2.2 run tests/api/ecommerce.postman_collection.json \
+            -e tests/api/local.postman_environment.json -r cli,junit \
+            --reporter-junit-export test-results/newman.xml
+      - name: Upload Newman report
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: container-api-smoke-report
+          path: test-results/newman.xml
+          if-no-files-found: ignore
+      - name: Publish both images to GHCR
+        env:
+          GHCR_TOKEN: ${{ github.token }}
+        run: |
+          printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker push "$IMAGE_PREFIX-backend:$IMAGE_TAG"
+          docker push "$IMAGE_PREFIX-frontend:$IMAGE_TAG"

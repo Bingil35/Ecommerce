@@ -1,0 +1,47 @@
+services:
+  db:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: ecommerce
+      POSTGRES_USER: ecommerce
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD}
+    volumes:
+      - postgres-data:/var/lib/postgresql
+      - ./deploy/db/01-enums.sql:/docker-entrypoint-initdb.d/01-enums.sql:ro
+      - ./deploy/db/02-tables.sql:/docker-entrypoint-initdb.d/02-tables.sql:ro
+      - ./deploy/db/03-indexes.sql:/docker-entrypoint-initdb.d/03-indexes.sql:ro
+      - ./deploy/db/08-product-status.sql:/docker-entrypoint-initdb.d/08-product-status.sql:ro
+      - ./deploy/db/10-unique-replies-and-conversations.sql:/docker-entrypoint-initdb.d/10-unique-replies-and-conversations.sql:ro
+      - ./deploy/db/12-chat-product-message.sql:/docker-entrypoint-initdb.d/12-chat-product-message.sql:ro
+      - ./backend/src/main/resources/db/product-review-likes.sql:/docker-entrypoint-initdb.d/13-product-review-likes.sql:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "ecommerce", "-d", "ecommerce"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  backend:
+    image: ${IMAGE_PREFIX:-kala}-backend:${IMAGE_TAG:?Set IMAGE_TAG}
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/ecommerce
+      DB_USERNAME: ecommerce
+      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET}
+      APP_CORS_ALLOWED_ORIGINS: ${APP_ORIGIN:-http://localhost:8080}
+      SPRING_JPA_SHOW_SQL: "false"
+    volumes:
+      - uploads:/app/uploads
+
+  frontend:
+    image: ${IMAGE_PREFIX:-kala}-frontend:${IMAGE_TAG:?Set IMAGE_TAG}
+    depends_on:
+      - backend
+    ports:
+      - "127.0.0.1:${WEB_PORT:-8080}:80"
+
+volumes:
+  postgres-data:
+  uploads:

@@ -1,0 +1,14 @@
+spring:
+  datasource:
+    url: ${API_TEST_DB_URL}
+    username: ${API_TEST_DB_USERNAME}
+    password: ${API_TEST_DB_PASSWORD}
+  jpa:
+    show-sql: false
+
+jwt:
+  secret: ci-only-integration-test-secret-not-for-deployment
+
+storage:
+  local:
+    root: target/api-test-uploads
