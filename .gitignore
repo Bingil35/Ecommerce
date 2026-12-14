@@ -20,6 +20,10 @@
 **/secrets/
 *.pem
 *.key
+*.p12
+*.pfx
+*.jks
+*.keystore
 
 # Dependencies and generated build output
 **/node_modules/
@@ -32,6 +36,7 @@
 **/uploads/
 **/logs/
 *.log
+*.hprof
 
 # OS-generated files
 .DS_Store

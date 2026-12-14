@@ -1,5 +1,19 @@
+# Runtime build: use the Vite output and the Nginx config only.
 **
 !Dockerfile
 !nginx.conf
 !dist/
 !dist/**
+
+# Vite copies public files into dist, including accidentally placed local files.
+dist/**/.env
+dist/**/.env.*
+dist/**/.secrets
+dist/**/secrets
+dist/**/*.pem
+dist/**/*.key
+dist/**/*.p12
+dist/**/*.pfx
+dist/**/*.jks
+dist/**/*.keystore
+dist/**/*.hprof

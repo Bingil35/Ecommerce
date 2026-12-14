@@ -1,4 +1,6 @@
+# Runtime build: copy only the packaged JAR, never source or local files.
 **
 !Dockerfile
 !target/
+target/**
 !target/backend-*.jar
