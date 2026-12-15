@@ -1,4 +1,5 @@
 import axiosClient from '../api/axiosClient';
+import { apiBaseUrl, isPagesPreview } from '../api/deployment';
 
 type Envelope<T> = { success: boolean; message: string; data: T };
 export interface ChatConversation { id: string; customerId: string; shopId: string; otherName: string; otherAvatarUrl: string | null; lastMessage: string | null; lastMessageAt: string | null; unreadCount: number; shopName: string; shopOwnerName: string; shopSlug: string; }
@@ -16,7 +17,9 @@ export const chatApi = {
 };
 
 export function chatWebSocketUrl() {
-  const base = new URL(import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080/api', window.location.origin);
+  if (isPagesPreview) return null;
+
+  const base = new URL(apiBaseUrl, window.location.origin);
   base.protocol = base.protocol === 'https:' ? 'wss:' : 'ws:';
   base.pathname = base.pathname.replace(/\/api\/?$/, '').replace(/\/$/, '') + '/ws/chat';
   base.search = '';

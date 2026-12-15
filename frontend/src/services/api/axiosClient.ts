@@ -1,8 +1,9 @@
 import axios from 'axios';
 import { authStorage } from '../auth/authStorage';
+import { apiDeploymentConfig } from './deployment';
 
 const axiosClient = axios.create({
-  baseURL: import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080/api',
+  ...apiDeploymentConfig,
   timeout: 10000,
   headers: {
     'Content-Type': 'application/json',

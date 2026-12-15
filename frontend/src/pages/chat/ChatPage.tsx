@@ -88,8 +88,9 @@ export default function ChatPage({ role = 'customer', presentation = 'page' }: C
     setMessages([]); setSocketState('connecting');
     void chatApi.history(selectedId).then(result => { if (alive) setMessages(current => [...new Map([...result, ...current].map(message => [message.id, message])).values()].sort((a, b) => a.createdAt.localeCompare(b.createdAt))); }).catch(e => { if (alive) setError(getApiError(e)); });
     const token = authStorage.getAccessToken();
-    if (!token) { setSocketState('offline'); return () => { alive = false; }; }
-    const socket = new WebSocket(chatWebSocketUrl()); socketRef.current = socket;
+    const socketUrl = chatWebSocketUrl();
+    if (!token || !socketUrl) { setSocketState('offline'); return () => { alive = false; }; }
+    const socket = new WebSocket(socketUrl); socketRef.current = socket;
     socket.onopen = () => socket.send(JSON.stringify({ type: 'AUTH', token }));
     socket.onmessage = event => {
       let frame: EventFrame;
