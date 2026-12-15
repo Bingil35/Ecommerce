@@ -4,7 +4,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 
 import {
 
-  ChevronRight, Flame, Heart, Minus, PackageCheck,
+  ChevronRight, Flame, Heart, Link2, Minus, PackageCheck,
 
   MessageCircle, Plus, ShieldCheck, ShoppingCart, Star, Store, Truck,
 
@@ -13,6 +13,7 @@ import {
 import { useAuth } from '../../context/AuthContext';
 
 import { useCart } from '../../context/CartContext';
+import { useToast } from '../../context/FeedbackContext';
 import { useWishlist } from '../../context/WishlistContext';
 import axiosClient from '../../services/api/axiosClient';
 import { mediaUrl } from '../../services/api/mediaUrl';
@@ -42,6 +43,7 @@ export default function ProductDetailPage() {
 
 const { addToCart } = useCart();
   const { isWishlisted, isPending, toggle } = useWishlist();
+  const toast = useToast();
 
   const [product, setProduct] = useState<ProductDetailDto | null>(null);
 
@@ -298,6 +300,17 @@ const { addToCart } = useCart();
 
   const wishlisted = product ? isWishlisted(product.id) : false;
 
+  const handleCopyProductLink = async () => {
+    const { origin, pathname } = window.location;
+
+    try {
+      await navigator.clipboard.writeText(`${origin}${pathname}`);
+      toast.success('Đã sao chép liên kết sản phẩm.');
+    } catch {
+      toast.error('Không thể sao chép tự động. Hãy sao chép liên kết từ thanh địa chỉ.');
+    }
+  };
+
   const handleToggleWishlist = async () => {
 
     if (!product) return;
@@ -433,7 +446,18 @@ const { addToCart } = useCart();
 
             <div className="flex flex-wrap items-center gap-2"><span className="rounded-full bg-[#EEF3FF] px-3 py-1 text-xs font-semibold text-[#5367C9]">Kala</span>{product.featured && <span aria-label="Sản phẩm nổi bật" title="Sản phẩm nổi bật" className="grid h-7 w-7 place-items-center rounded-full bg-[#FFF0E6] text-[#E85D24]"><Flame size={15} fill="currentColor" strokeWidth={1.8}/></span>}</div>
 
-            <h1 className="mt-4 text-2xl font-bold leading-snug tracking-tight text-[#202642] sm:text-3xl">{product.name}</h1>
+            <div className="mt-4 flex flex-wrap items-start justify-between gap-3">
+              <h1 className="min-w-0 flex-1 text-2xl font-bold leading-snug tracking-tight text-[#202642] sm:text-3xl">{product.name}</h1>
+              <button
+                type="button"
+                aria-label="Sao chép liên kết sản phẩm"
+                title="Sao chép liên kết sản phẩm"
+                onClick={() => void handleCopyProductLink()}
+                className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-[#DCE4F2] text-[#59647D] transition hover:border-[#AAB8E8] hover:text-[#5367C9] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5367C9]"
+              >
+                <Link2 size={18} aria-hidden="true" />
+              </button>
+            </div>
 
             <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-[#7B8498]">
 
