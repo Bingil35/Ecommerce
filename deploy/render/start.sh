@@ -29,7 +29,8 @@ export SPRING_JPA_SHOW_SQL=false SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE=5
 
 sed "s/__PORT__/$port/g" /app/nginx.conf.template > /tmp/kala-nginx.conf
 nginx -t -c /tmp/kala-nginx.conf
-java -Xmx220m -XX:+UseSerialGC -jar /app/app.jar &
+# Keep cold starts on the free instance from competing with full JIT compilation.
+java -Xmx220m -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -jar /app/app.jar &
 backend_pid=$!
 nginx -c /tmp/kala-nginx.conf -g 'daemon off;' &
 nginx_pid=$!
